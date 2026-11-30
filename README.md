@@ -22,6 +22,24 @@ SupabaseのEdge Function Secretsには以下を設定します。秘密の値を
 
 `GET /health` はBOTの接続状態・通知先設定の有無・RenderのコミットIDを返します。認証用トークンの一部は返しません。
 
+## PolaChart連携（レビュー待ち・譜面報告）
+
+PolaChart（`polarischord-chart-viewer`）のサーバーAPIから、既存の `POST https://polarischord-web-bot.onrender.com/notify` を呼びます。新しいDiscord Webhookは必要ありません。
+
+- `source=polachart`
+- `event_type=chart_review_requested`: レビュー申請成功時（楽曲・難易度・申請者・公開管理ページ）
+- `event_type=chart_report_created`: 新規譜面報告登録時（楽曲・難易度・カテゴリ・小節・コメント抜粋・報告管理ページ）
+- `event_id`: 既存の24時間メモリ内重複防止を利用
+- 認証は既存の `DISCORD_NOTIFY_API_TOKEN` を共用。**Discord Botトークンとは別**。
+
+通知先の優先順位：
+- レビュー待ち：`DISCORD_CHANNEL_POLACHART_REVIEW_LOG` → `DISCORD_CHANNEL_POLACHART_LOG` → 既存 `DISCORD_CHANNEL_SCORE_LOG`
+- 譜面報告：`DISCORD_CHANNEL_POLACHART_REPORT_LOG` → `DISCORD_CHANNEL_POLACHART_LOG` → 既存 `DISCORD_CHANNEL_SCORE_LOG`
+
+チャンネル分割は任意。追加設定なしでも既存のスコア通知チャンネルを利用します。いずれもRender上の**サーバー環境変数**にDiscordのチャンネルIDを設定します。PolaBase・PolaQの通知先は変更しません。PolaChartのメッセージではDiscordのメンションを無効化します。
+
+PolaChart Vercel側には、`POLACHART_RENDERBOT_API_TOKEN`（または `DISCORD_NOTIFY_API_TOKEN`）を**サーバー専用の環境変数**として設定します。必要なら `POLACHART_RENDERBOT_NOTIFY_URL` に同Botの `https://polarischord-web-bot.onrender.com/notify` を設定できます。既定URLはコードに持ちます。トークンをフロントの環境変数やリポジトリに保存しないこと。
+
 ## 通知の表示
 
 - PolaBase: プレイヤー名、Crew ID、登録日時を表示。エラー時は発生日時・エラー内容を先に、処理箇所・エラーコードを下部に表示。Public ID、DBのテーブル名、保存先は表示しません。

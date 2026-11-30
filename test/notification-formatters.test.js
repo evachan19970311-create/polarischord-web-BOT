@@ -1,7 +1,7 @@
 "use strict";
 const test=require("node:test");
 const assert=require("node:assert/strict");
-const {buildScoreEmbed,buildQapRecordEmbed,dateTime}=require("../notification-formatters");
+const {buildScoreEmbed,buildQapRecordEmbed,buildPolaChartEmbed,dateTime}=require("../notification-formatters");
 const record={music_title:"金木犀",diff:"inf",display_date:"2026/11/06",members:[
   {member_index:0,name:"確認プレイヤーA",crewid:"-"},
   {member_index:1,name:"確認プレイヤーB",crewid:"11111111"},
@@ -75,4 +75,26 @@ test("large fields and missing members stay within Discord limits without broken
   let length=data.title.length+data.footer.text.length;
   for(const f of data.fields){assert.ok(f.value.length<=1024);assert.doesNotMatch(f.value,/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/);length+=f.name.length+f.value.length;}
   assert.ok(length<6000);
+});
+
+test("PolaChart review uses the existing Bot with a direct admin link",()=>{
+  const embed=buildPolaChartEmbed({title:"曲名",diff:"POLAR",author:"制作者",requested_at:"2026-11-30T10:00:00Z"},"chart_review_requested").toJSON();
+  assert.equal(embed.title,"📝 PolaChart｜譜面がレビュー待ちになりました");
+  assert.equal(embed.url,"https://www.pc-charts-viewer-web.com/admin/charts/publish");
+  assert.deepEqual(embed.fields.map(f=>f.name),["楽曲名","難易度","申請者","申請日時"]);
+  assert.equal(values(embed)["申請日時"],"2026/11/30 19:00:00");
+});
+test("PolaChart report omits private metadata, truncates comments and neutralizes mentions",()=>{
+  const embed=buildPolaChartEmbed({
+    title:"対象曲",diff:"INF",category:"ノーツ位置が違う",measure_number:3,
+    comment:"@everyone "+("a".repeat(2000)),reported_at:"2026-11-30T11:00:00Z",
+    server_secret:"do-not-expose",
+  },"chart_report_created").toJSON();
+  assert.equal(embed.title,"📣 PolaChart｜新しい譜面報告");
+  assert.equal(embed.url,"https://www.pc-charts-viewer-web.com/admin/reports");
+  assert.equal(values(embed)["対象小節"],"3");
+  assert.ok(values(embed)["コメント"].length<=320);
+  assert.ok(!JSON.stringify(embed).includes("@everyone"));
+  assert.ok(!JSON.stringify(embed).includes("do-not-expose"));
+  assert.equal(values(embed)["報告日時"],"2026/11/30 20:00:00");
 });

@@ -38,7 +38,9 @@ PolaChart（`polarischord-chart-viewer`）のサーバーAPIから、既存の `
 
 PolaChartの通知先はユーザー指定の **`1576898863997001808`** を標準設定とします。これは公開チャンネルIDであり、認証用シークレットではありません。Renderの環境変数で上書きも可能です。**PolaBase・PolaQの通知先は変更せず、既存のスコア通知チャンネルへのフォールバックは行いません。**PolaChartのメッセージではDiscordのメンションを無効化します。
 
-PolaChart Vercel側には、`POLACHART_RENDERBOT_API_TOKEN`（または `DISCORD_NOTIFY_API_TOKEN`）を**サーバー専用の環境変数**として設定します。必要なら `POLACHART_RENDERBOT_NOTIFY_URL` に同Botの `https://polarischord-web-bot.onrender.com/notify` を設定できます。既定URLはコードに持ちます。トークンをフロントの環境変数やリポジトリに保存しないこと。
+Render側で任意の `POLACHART_NOTIFY_API_TOKEN` を設定すると、**PolaChartだけに使用できる個別トークン**を追加できます。既存の `DISCORD_NOTIFY_API_TOKEN` は変更しないため、PolaBase・PolaQの既存通知には影響しません。
+
+PolaChart Vercel側には、Renderの `POLACHART_NOTIFY_API_TOKEN` と**同じ値**を `POLACHART_RENDERBOT_API_TOKEN` として**サーバー専用の環境変数**に設定します。必要なら `POLACHART_RENDERBOT_NOTIFY_URL` に同Botの `https://polarischord-web-bot.onrender.com/notify` を設定できます。既定URLはコードに持ちます。トークンをフロントの環境変数やリポジトリに保存しないこと。
 
 ## 通知の表示
 

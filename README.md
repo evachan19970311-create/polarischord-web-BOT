@@ -33,10 +33,10 @@ PolaChart（`polarischord-chart-viewer`）のサーバーAPIから、既存の `
 - 認証は既存の `DISCORD_NOTIFY_API_TOKEN` を共用。**Discord Botトークンとは別**。
 
 通知先の優先順位：
-- レビュー待ち：`DISCORD_CHANNEL_POLACHART_REVIEW_LOG` → `DISCORD_CHANNEL_POLACHART_LOG` → 既存 `DISCORD_CHANNEL_SCORE_LOG`
-- 譜面報告：`DISCORD_CHANNEL_POLACHART_REPORT_LOG` → `DISCORD_CHANNEL_POLACHART_LOG` → 既存 `DISCORD_CHANNEL_SCORE_LOG`
+- レビュー待ち：`DISCORD_CHANNEL_POLACHART_REVIEW_LOG` → `DISCORD_CHANNEL_POLACHART_LOG` → 専用チャンネル `1576898863997001808`
+- 譜面報告：`DISCORD_CHANNEL_POLACHART_REPORT_LOG` → `DISCORD_CHANNEL_POLACHART_LOG` → 専用チャンネル `1576898863997001808`
 
-チャンネル分割は任意。追加設定なしでも既存のスコア通知チャンネルを利用します。いずれもRender上の**サーバー環境変数**にDiscordのチャンネルIDを設定します。PolaBase・PolaQの通知先は変更しません。PolaChartのメッセージではDiscordのメンションを無効化します。
+PolaChartの通知先はユーザー指定の **`1576898863997001808`** を標準設定とします。これは公開チャンネルIDであり、認証用シークレットではありません。Renderの環境変数で上書きも可能です。**PolaBase・PolaQの通知先は変更せず、既存のスコア通知チャンネルへのフォールバックは行いません。**PolaChartのメッセージではDiscordのメンションを無効化します。
 
 PolaChart Vercel側には、`POLACHART_RENDERBOT_API_TOKEN`（または `DISCORD_NOTIFY_API_TOKEN`）を**サーバー専用の環境変数**として設定します。必要なら `POLACHART_RENDERBOT_NOTIFY_URL` に同Botの `https://polarischord-web-bot.onrender.com/notify` を設定できます。既定URLはコードに持ちます。トークンをフロントの環境変数やリポジトリに保存しないこと。
 

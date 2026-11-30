@@ -30,7 +30,7 @@ test("real notify route authenticates, routes channels, validates embeds and ded
   const module={exports:{}};
   vm.runInNewContext(source,{
     require:createRequire(require.resolve('../index.js')),module,Buffer,setTimeout,Date,
-    process:{env:{DISCORD_BOT_TOKEN:'fixture-bot',DISCORD_NOTIFY_API_TOKEN:'fixture-api-token',DISCORD_CHANNEL_SCORE_LOG:'new-channel',DISCORD_CHANNEL_SCORE_ERROR_LOG:'error-channel',DISCORD_CHANNEL_QAP_LOG:'qap-channel',DISCORD_CHANNEL_QAP_ERROR_LOG:'qap-error-channel',RENDER_GIT_COMMIT:'fixture-revision'}},
+    process:{env:{DISCORD_BOT_TOKEN:'fixture-bot',DISCORD_NOTIFY_API_TOKEN:'fixture-api-token',DISCORD_CHANNEL_SCORE_LOG:'new-channel',DISCORD_CHANNEL_SCORE_ERROR_LOG:'error-channel',DISCORD_CHANNEL_QAP_LOG:'qap-channel',DISCORD_CHANNEL_QAP_ERROR_LOG:'qap-error-channel',DISCORD_CHANNEL_POLACHART_LOG:'polachart-channel',RENDER_GIT_COMMIT:'fixture-revision'}},
     console:{log(){},error(){}},
   });
   const {app,client}=module.exports;
@@ -89,6 +89,21 @@ test("real notify route authenticates, routes channels, validates embeds and ded
   assert.equal(messages[5].id, 'qap-error-channel');
   assert.equal(messages[5].embed.title, '❌ PolaQ｜Crew ID補完エラー');
   assert.equal(messages[5].embed.fields.at(-1).name, '調査用情報');
+  const chartReview={source:'polachart',event_type:'chart_review_requested',level:'info',event_id:'chart_review_fixture-1',music_id:'song-9',title:'テスト楽曲',diff:'POLAR',author:'制作者',requested_at:'2026-11-30T10:00:00Z'};
+  assert.equal((await post(chartReview)).status,200);
+  assert.equal((await post(chartReview)).status,200);
+  assert.equal(messages.length,7); // RenderBOT's event_id deduplication
+  assert.equal(messages[6].id,'polachart-channel');
+  assert.match(messages[6].embed.title,/PolaChart.*レビュー待ち/);
+  assert.equal(messages[6].embed.url,'https://www.pc-charts-viewer-web.com/admin/charts/publish');
+  assert.deepEqual(JSON.parse(JSON.stringify(messages[6].options.allowedMentions)),{parse:[]});
+  const chartReport={source:'polachart',event_type:'chart_report_created',level:'info',event_id:'chart_report_1234',music_id:'song-9',title:'テスト楽曲',diff:'INF',category:'ノーツ位置が違う',measure_number:7,comment:'@everyone テスト',reported_at:'2026-11-30T10:15:00Z'};
+  assert.equal((await post(chartReport)).status,200);
+  assert.equal(messages.length,8);
+  assert.equal(messages[7].id,'polachart-channel');
+  assert.equal(messages[7].embed.url,'https://www.pc-charts-viewer-web.com/admin/reports');
+  assert.ok(messages[7].embed.fields.some(f=>f.name==='コメント' && !f.value.includes('@everyone')));
+  assert.deepEqual(JSON.parse(JSON.stringify(messages[7].options.allowedMentions)),{parse:[]});
   const health=await(await fetch(origin+'/health')).json();
   assert.equal(health.revision,'fixture-revision');assert.equal(health.score_notifications_configured,true);
   assert.doesNotMatch(JSON.stringify(health),/fixture-api-token|fixture-bot|token_hint/);

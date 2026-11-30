@@ -139,4 +139,36 @@ function buildQapCrewIdFillEmbed(payload) {
   return makeEmbed(error ? "❌ PolaQ｜Crew ID補完エラー" : "🔗 PolaQ｜Crew ID補完", error ? 0xed4245 : 0x00d4ff, fields, "PolaQ");
 }
 
-module.exports={buildScoreEmbed,buildQapRecordEmbed,buildQapCrewIdFillEmbed,dateTime};
+function buildPolaChartEmbed(payload, eventType) {
+  const review = eventType === "chart_review_requested";
+  if (!review && eventType !== "chart_report_created") throw new TypeError("Unsupported PolaChart event");
+  const clean = (value, max=300) => clip(line(value).replace(/@/g, "@\u200b") || "取得できませんでした", max);
+  const fields = [
+    field("楽曲名", clean(payload.title || payload.music_id, 240)),
+    field("難易度", clean(payload.diff, 40), true),
+  ];
+  if (review) {
+    fields.push(field("申請者", clean(payload.author, 150), true));
+    fields.push(field("申請日時", dateTime(payload.requested_at)));
+  } else {
+    fields.push(field("報告カテゴリ", clean(payload.category, 150)));
+    if (payload.measure_number !== undefined && payload.measure_number !== null) {
+      fields.push(field("対象小節", clean(payload.measure_number, 30), true));
+    }
+    fields.push(field("コメント", clean(payload.comment, 320)));
+    fields.push(field("報告日時", dateTime(payload.reported_at)));
+  }
+
+  const embed = makeEmbed(
+    review ? "📝 PolaChart｜譜面がレビュー待ちになりました" : "📣 PolaChart｜新しい譜面報告",
+    review ? 0x49b6d4 : 0xf2a04a,
+    fields,
+    "PolaChart",
+  );
+  embed.setURL(review
+    ? "https://www.pc-charts-viewer-web.com/admin/charts/publish"
+    : "https://www.pc-charts-viewer-web.com/admin/reports");
+  return embed;
+}
+
+module.exports={buildScoreEmbed,buildQapRecordEmbed,buildQapCrewIdFillEmbed,buildPolaChartEmbed,dateTime};

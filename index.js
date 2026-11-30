@@ -20,6 +20,7 @@ const {
   DISCORD_BOT_TOKEN,
   DISCORD_CLIENT_ID,
   DISCORD_NOTIFY_API_TOKEN,
+  POLACHART_NOTIFY_API_TOKEN,
   PORT = "3000",
 
   // チャンネルID
@@ -110,11 +111,15 @@ function toArray(value) {
   return Array.isArray(value) ? value : value == null ? [] : [value];
 }
 
-function verifyBearerToken(req) {
+function verifyBearerToken(req, source) {
   const auth = String(req.headers.authorization || "");
   if (!auth.startsWith("Bearer ")) return false;
   const token = auth.slice("Bearer ".length).trim();
-  return timingSafeEqual(token, DISCORD_NOTIFY_API_TOKEN);
+  // Preserve existing callers' credentials. The optional PolaChart credential
+  // can authenticate only the polachart source, not PolaBase/PolaQ events.
+  return timingSafeEqual(token, DISCORD_NOTIFY_API_TOKEN)
+    || (source === "polachart" && Boolean(POLACHART_NOTIFY_API_TOKEN)
+      && timingSafeEqual(token, POLACHART_NOTIFY_API_TOKEN));
 }
 
 function timingSafeEqual(a, b) {
@@ -704,15 +709,15 @@ app.get("/health", (_req, res) => {
 
 app.post("/notify", async (req, res) => {
   try {
-    if (!verifyBearerToken(req)) {
+    const payload = req.body || {};
+    const source = normalizeSource(payload.source);
+    if (!verifyBearerToken(req, source)) {
       return res.status(401).json({
         ok: false,
         error: "Unauthorized",
       });
     }
 
-    const payload = req.body || {};
-    const source = normalizeSource(payload.source);
     const eventType = normalizeEventType(payload.event_type);
 
     if (!source) {

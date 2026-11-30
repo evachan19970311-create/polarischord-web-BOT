@@ -106,6 +106,32 @@ test("real notify route authenticates, routes channels, validates embeds and ded
   assert.equal(messages[7].embed.url,'https://www.pc-charts-viewer-web.com/admin/reports');
   assert.ok(messages[7].embed.fields.some(f=>f.name==='コメント' && !f.value.includes('@everyone')));
   assert.deepEqual(JSON.parse(JSON.stringify(messages[7].options.allowedMentions)),{parse:[]});
+  const chartPublished={
+    source:'polachart',event_type:'chart_published',level:'info',
+    event_id:'polachart_publish_fixture_1',music_id:'song-9',chart_id:'chart-9',
+    title:'テスト楽曲',diff:'POLAR',mode:'insert',author:'管理者',
+    published_at:'2026-11-30T12:00:00Z',
+  };
+  assert.equal((await post(chartPublished,'fixture-polachart-token')).status,200);
+  assert.equal((await post(chartPublished,'fixture-polachart-token')).status,200);
+  assert.equal(messages.length,9);
+  assert.equal(messages[8].id,'1576898863997001808');
+  assert.match(messages[8].embed.title,/PolaChart.*譜面を公開しました/);
+  assert.equal(messages[8].embed.url,'https://www.pc-charts-viewer-web.com/charts/song-9/POLAR');
+  assert.deepEqual(JSON.parse(JSON.stringify(messages[8].options.allowedMentions)),{parse:[]});
+  const chartUnpublished={
+    source:'polachart',event_type:'chart_unpublished',level:'info',
+    event_id:'polachart_unpublish_fixture_1',music_id:'song-9',chart_id:'chart-9',
+    title:'テスト楽曲',diff:'POLAR',author:'管理者',
+    published_at:'2026-11-30T12:00:00Z',unpublished_at:'2026-11-30T13:00:00Z',
+  };
+  assert.equal((await post(chartUnpublished,'fixture-polachart-token')).status,200);
+  assert.equal((await post(chartUnpublished,'fixture-polachart-token')).status,200);
+  assert.equal(messages.length,10);
+  assert.equal(messages[9].id,'1576898863997001808');
+  assert.match(messages[9].embed.title,/PolaChart.*公開を取り消しました/);
+  assert.equal(messages[9].embed.url,'https://www.pc-charts-viewer-web.com/admin/charts/publish');
+  assert.deepEqual(JSON.parse(JSON.stringify(messages[9].options.allowedMentions)),{parse:[]});
   const health=await(await fetch(origin+'/health')).json();
   assert.equal(health.revision,'fixture-revision');assert.equal(health.score_notifications_configured,true);assert.equal(health.polachart_notifications_configured,true);
   assert.doesNotMatch(JSON.stringify(health),/fixture-api-token|fixture-bot|token_hint/);

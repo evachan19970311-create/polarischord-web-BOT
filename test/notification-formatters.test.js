@@ -98,3 +98,25 @@ test("PolaChart report omits private metadata, truncates comments and neutralize
   assert.ok(!JSON.stringify(embed).includes("do-not-expose"));
   assert.equal(values(embed)["報告日時"],"2026/11/30 20:00:00");
 });
+
+test("PolaChart publication and unpublication use distinct, actionable Discord embeds",()=>{
+  const details={
+    chart_id:"chart42",music_id:"song42",title:"楽曲名",
+    diff:"POLAR",author:"管理者",published_at:"2026-11-30T12:00:00Z",
+  };
+  const published=buildPolaChartEmbed({...details,mode:"insert"},"chart_published").toJSON();
+  const updated=buildPolaChartEmbed({...details,mode:"update"},"chart_published").toJSON();
+  const unpublished=buildPolaChartEmbed({...details,unpublished_at:"2026-11-30T13:00:00Z"},"chart_unpublished").toJSON();
+  assert.equal(published.title,"✅ PolaChart｜譜面を公開しました");
+  assert.equal(updated.title,"🔄 PolaChart｜譜面を更新公開しました");
+  assert.equal(unpublished.title,"🚫 PolaChart｜譜面の公開を取り消しました");
+  assert.equal(published.url,"https://www.pc-charts-viewer-web.com/charts/song42/POLAR");
+  assert.equal(unpublished.url,"https://www.pc-charts-viewer-web.com/admin/charts/publish");
+  assert.equal(values(published)["公開区分"],"新規公開");
+  assert.equal(values(updated)["公開区分"],"更新公開");
+  assert.equal(values(published)["公開日時"],"2026/11/30 21:00:00");
+  assert.equal(values(unpublished)["公開取消日時"],"2026/11/30 22:00:00");
+  assert.equal(values(unpublished)["公開取消担当者"],"管理者");
+  assert.equal(unpublished.fields[0].value,"楽曲名");
+  assert.ok(!JSON.stringify(unpublished).includes("server_secret"));
+});

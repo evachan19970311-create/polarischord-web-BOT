@@ -161,6 +161,7 @@ function resolveChannelId(source, eventType, level) {
   if (source === "polachart") {
     if (eventType === "chart_review_requested") return DISCORD_CHANNEL_POLACHART_REVIEW_LOG || DISCORD_CHANNEL_POLACHART_LOG || DEFAULT_POLACHART_CHANNEL_ID;
     if (eventType === "chart_report_created") return DISCORD_CHANNEL_POLACHART_REPORT_LOG || DISCORD_CHANNEL_POLACHART_LOG || DEFAULT_POLACHART_CHANNEL_ID;
+    if (eventType === "chart_published" || eventType === "chart_unpublished") return DISCORD_CHANNEL_POLACHART_LOG || DEFAULT_POLACHART_CHANNEL_ID;
     return null;
   }
   /*
@@ -562,7 +563,7 @@ function buildEmbed(payload) {
   const source = normalizeSource(payload.source);
   const eventType = normalizeEventType(payload.event_type);
 
-  if (source === "polachart" && ["chart_review_requested", "chart_report_created"].includes(eventType)) {
+  if (source === "polachart" && ["chart_review_requested", "chart_report_created", "chart_published", "chart_unpublished"].includes(eventType)) {
     return buildPolaChartEmbed(payload, eventType);
   }
 

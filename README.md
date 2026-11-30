@@ -29,6 +29,8 @@ PolaChart（`polarischord-chart-viewer`）のサーバーAPIから、既存の `
 - `source=polachart`
 - `event_type=chart_review_requested`: レビュー申請成功時（楽曲・難易度・申請者・公開管理ページ）
 - `event_type=chart_report_created`: 新規譜面報告登録時（楽曲・難易度・カテゴリ・小節・コメント抜粋・報告管理ページ）
+- `event_type=chart_published`: 公開トランザクション成功時（新規/更新公開、楽曲・難易度・公開担当者・公開日時・公開譜面へのリンク）
+- `event_type=chart_unpublished`: 公開レコードを実際に削除した時（楽曲・難易度・取り消し担当者・取り消し日時・公開管理へのリンク）
 - `event_id`: 既存の24時間メモリ内重複防止を利用
 - 認証は既存の `DISCORD_NOTIFY_API_TOKEN` を共用。**Discord Botトークンとは別**。
 

@@ -141,33 +141,54 @@ function buildQapCrewIdFillEmbed(payload) {
 
 function buildPolaChartEmbed(payload, eventType) {
   const review = eventType === "chart_review_requested";
-  if (!review && eventType !== "chart_report_created") throw new TypeError("Unsupported PolaChart event");
+  const report = eventType === "chart_report_created";
+  const publish = eventType === "chart_published";
+  const unpublish = eventType === "chart_unpublished";
+  if (!review && !report && !publish && !unpublish) throw new TypeError("Unsupported PolaChart event");
+
   const clean = (value, max=300) => clip(line(value).replace(/@/g, "@\u200b") || "取得できませんでした", max);
   const fields = [
     field("楽曲名", clean(payload.title || payload.music_id, 240)),
     field("難易度", clean(payload.diff, 40), true),
   ];
+
   if (review) {
     fields.push(field("申請者", clean(payload.author, 150), true));
     fields.push(field("申請日時", dateTime(payload.requested_at)));
-  } else {
+  } else if (report) {
     fields.push(field("報告カテゴリ", clean(payload.category, 150)));
     if (payload.measure_number !== undefined && payload.measure_number !== null) {
       fields.push(field("対象小節", clean(payload.measure_number, 30), true));
     }
     fields.push(field("コメント", clean(payload.comment, 320)));
     fields.push(field("報告日時", dateTime(payload.reported_at)));
+  } else if (publish) {
+    fields.push(field("公開区分", payload.mode === "update" ? "更新公開" : "新規公開", true));
+    fields.push(field("公開担当者", clean(payload.author, 150), true));
+    fields.push(field("公開日時", dateTime(payload.published_at)));
+  } else {
+    fields.push(field("公開取消担当者", clean(payload.author, 150), true));
+    fields.push(field("公開取消日時", dateTime(payload.unpublished_at)));
   }
 
-  const embed = makeEmbed(
-    review ? "📝 PolaChart｜譜面がレビュー待ちになりました" : "📣 PolaChart｜新しい譜面報告",
-    review ? 0x49b6d4 : 0xf2a04a,
-    fields,
-    "PolaChart",
-  );
-  embed.setURL(review
-    ? "https://www.pc-charts-viewer-web.com/admin/charts/publish"
-    : "https://www.pc-charts-viewer-web.com/admin/reports");
+  const titles = {
+    chart_review_requested: "📝 PolaChart｜譜面がレビュー待ちになりました",
+    chart_report_created: "📣 PolaChart｜新しい譜面報告",
+    chart_published: payload.mode === "update" ? "🔄 PolaChart｜譜面を更新公開しました" : "✅ PolaChart｜譜面を公開しました",
+    chart_unpublished: "🚫 PolaChart｜譜面の公開を取り消しました",
+  };
+  const colors = {
+    chart_review_requested: 0x49b6d4,
+    chart_report_created: 0xf2a04a,
+    chart_published: 0x57f287,
+    chart_unpublished: 0xed4245,
+  };
+  const embed = makeEmbed(titles[eventType], colors[eventType], fields, "PolaChart");
+  const adminUrl = "https://www.pc-charts-viewer-web.com/admin/charts/publish";
+  const chartUrl = publish && payload.music_id && payload.diff
+    ? `https://www.pc-charts-viewer-web.com/charts/${encodeURIComponent(String(payload.music_id))}/${encodeURIComponent(String(payload.diff))}`
+    : null;
+  embed.setURL(report ? "https://www.pc-charts-viewer-web.com/admin/reports" : chartUrl || adminUrl);
   return embed;
 }
 

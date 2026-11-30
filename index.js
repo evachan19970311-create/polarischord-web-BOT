@@ -2,7 +2,7 @@
 
 const express = require("express");
 const crypto = require("crypto");
-const { buildScoreEmbed, buildQapRecordEmbed, buildQapCrewIdFillEmbed } = require("./notification-formatters");
+const { buildScoreEmbed, buildQapRecordEmbed, buildQapCrewIdFillEmbed, buildPolaChartEmbed } = require("./notification-formatters");
 const { createNotificationDeduplicator } = require("./notification-dedup");
 const {
   Client,
@@ -27,6 +27,9 @@ const {
   DISCORD_CHANNEL_SCORE_ERROR_LOG,
   DISCORD_CHANNEL_QAP_LOG,
   DISCORD_CHANNEL_QAP_ERROR_LOG,
+  DISCORD_CHANNEL_POLACHART_LOG,
+  DISCORD_CHANNEL_POLACHART_REVIEW_LOG,
+  DISCORD_CHANNEL_POLACHART_REPORT_LOG,
 
   // 任意: 個別に分けたい場合はこれらを使う
   DISCORD_CHANNEL_SCORE_BOOKMARKLET,
@@ -143,6 +146,13 @@ function safeJson(value) {
 }
 
 function resolveChannelId(source, eventType, level) {
+  // PolaChart events are routed separately from existing score/QAP logs.
+  // Existing score log provides a safe default when no new channel is configured.
+  if (source === "polachart") {
+    if (eventType === "chart_review_requested") return DISCORD_CHANNEL_POLACHART_REVIEW_LOG || DISCORD_CHANNEL_POLACHART_LOG || DISCORD_CHANNEL_SCORE_LOG || null;
+    if (eventType === "chart_report_created") return DISCORD_CHANNEL_POLACHART_REPORT_LOG || DISCORD_CHANNEL_POLACHART_LOG || DISCORD_CHANNEL_SCORE_LOG || null;
+    return null;
+  }
   /*
    * スコアツール:
    * 通常通知 / エラー通知 の2チャンネル構成
@@ -542,6 +552,10 @@ function buildEmbed(payload) {
   const source = normalizeSource(payload.source);
   const eventType = normalizeEventType(payload.event_type);
 
+  if (source === "polachart" && ["chart_review_requested", "chart_report_created"].includes(eventType)) {
+    return buildPolaChartEmbed(payload, eventType);
+  }
+
   if (source === "score_tool" && eventType === "bookmarklet") {
     return buildScoreBookmarkletEmbed(payload);
   }
@@ -647,7 +661,7 @@ async function sendNotification(payload) {
   const message = await channel.send({
     content: content || undefined,
     embeds: [embed],
-    ...(source === "score_tool" ? { allowedMentions: { parse: [] } } : {}),
+    ...(source === "score_tool" || source === "polachart" ? { allowedMentions: { parse: [] } } : {}),
   });
 
   return {
@@ -678,6 +692,7 @@ app.get("/health", (_req, res) => {
     revision: process.env.RENDER_GIT_COMMIT || null,
     score_notifications_configured: Boolean(DISCORD_CHANNEL_SCORE_LOG),
     score_error_notifications_configured: Boolean(DISCORD_CHANNEL_SCORE_ERROR_LOG || DISCORD_CHANNEL_SCORE_LOG),
+    polachart_notifications_configured: Boolean(DISCORD_CHANNEL_POLACHART_LOG || DISCORD_CHANNEL_POLACHART_REVIEW_LOG || DISCORD_CHANNEL_POLACHART_REPORT_LOG || DISCORD_CHANNEL_SCORE_LOG),
     time: nowIso(),
   });
 });

@@ -46,6 +46,10 @@ if (!DISCORD_NOTIFY_API_TOKEN) {
   throw new Error("DISCORD_NOTIFY_API_TOKEN is required");
 }
 
+// User-selected PolaChart channel ID is public, not a secret. Per-event or shared
+// Render environment variables can still override the default when needed.
+const DEFAULT_POLACHART_CHANNEL_ID = "1576898863997001808";
+
 const app = express();
 app.use(express.json({ limit: "1mb" }));
 
@@ -147,10 +151,11 @@ function safeJson(value) {
 
 function resolveChannelId(source, eventType, level) {
   // PolaChart events are routed separately from existing score/QAP logs.
-  // Existing score log provides a safe default when no new channel is configured.
+  // Use the dedicated PolaChart channel by default; never fall back to
+  // PolaBase or PolaQ's channels for PolaChart alerts.
   if (source === "polachart") {
-    if (eventType === "chart_review_requested") return DISCORD_CHANNEL_POLACHART_REVIEW_LOG || DISCORD_CHANNEL_POLACHART_LOG || DISCORD_CHANNEL_SCORE_LOG || null;
-    if (eventType === "chart_report_created") return DISCORD_CHANNEL_POLACHART_REPORT_LOG || DISCORD_CHANNEL_POLACHART_LOG || DISCORD_CHANNEL_SCORE_LOG || null;
+    if (eventType === "chart_review_requested") return DISCORD_CHANNEL_POLACHART_REVIEW_LOG || DISCORD_CHANNEL_POLACHART_LOG || DEFAULT_POLACHART_CHANNEL_ID;
+    if (eventType === "chart_report_created") return DISCORD_CHANNEL_POLACHART_REPORT_LOG || DISCORD_CHANNEL_POLACHART_LOG || DEFAULT_POLACHART_CHANNEL_ID;
     return null;
   }
   /*
@@ -692,7 +697,7 @@ app.get("/health", (_req, res) => {
     revision: process.env.RENDER_GIT_COMMIT || null,
     score_notifications_configured: Boolean(DISCORD_CHANNEL_SCORE_LOG),
     score_error_notifications_configured: Boolean(DISCORD_CHANNEL_SCORE_ERROR_LOG || DISCORD_CHANNEL_SCORE_LOG),
-    polachart_notifications_configured: Boolean(DISCORD_CHANNEL_POLACHART_LOG || DISCORD_CHANNEL_POLACHART_REVIEW_LOG || DISCORD_CHANNEL_POLACHART_REPORT_LOG || DISCORD_CHANNEL_SCORE_LOG),
+    polachart_notifications_configured: Boolean(DISCORD_CHANNEL_POLACHART_LOG || DISCORD_CHANNEL_POLACHART_REVIEW_LOG || DISCORD_CHANNEL_POLACHART_REPORT_LOG || DEFAULT_POLACHART_CHANNEL_ID),
     time: nowIso(),
   });
 });
